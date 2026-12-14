@@ -33,7 +33,7 @@ const categoryKeywords: Record<string, string[]> = {
       }
       <div class="heading">
         <div><h3>Import records</h3><p>Read a receipt screenshot or import CSV/Excel. Review every row before saving.</p></div>
-        <div class="heading-actions"><button class="secondary" type="button" (click)="downloadCsvTemplate()">Download CSV format</button><button class="secondary" type="button" (click)="downloadExcelTemplate()">Download Excel format</button><label class="upload">Choose file<input type="file" accept="image/*,.csv,.xlsx,.xls" (change)="readFile($event)" /></label></div>
+        <div class="heading-actions"><button class="secondary" type="button" (click)="downloadCsvTemplate()">Download CSV format</button><button class="secondary" type="button" (click)="downloadExcelTemplate()">Download Excel format</button><label class="upload" role="button" tabindex="0" (keydown.enter)="fileInput.click()" (keydown.space)="$event.preventDefault(); fileInput.click()">Choose file<input #fileInput type="file" accept="image/*,.csv,.xlsx,.xls" (change)="readFile($event)" /></label></div>
       </div>
 
       @if (reading()) {
@@ -46,16 +46,16 @@ const categoryKeywords: Record<string, string[]> = {
         <div class="review" role="region" aria-label="Review imported records">
           <h3>Confirm imported records</h3>
           <p>Edit incorrect values, uncheck unwanted rows, then confirm.</p>
-          <div class="scroll"><table><thead><tr><th>Use</th><th>Date</th><th>Type</th><th>Category</th><th>Amount</th><th>Member</th><th>Note</th></tr></thead><tbody>
+          <div class="scroll"><table><thead><tr><th scope="col">Use</th><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Category</th><th scope="col">Amount</th><th scope="col">Member</th><th scope="col">Note</th></tr></thead><tbody>
             @for (row of pending(); track $index) {
               <tr>
                 <td><input type="checkbox" [(ngModel)]="row.selected" aria-label="Include record" /></td>
-                <td><input type="datetime-local" [(ngModel)]="row.date" /></td>
-                <td><select [(ngModel)]="row.type"><option>Expense</option><option>Income</option></select></td>
-                <td><input [(ngModel)]="row.category" list="import-categories" /></td>
-                <td><input class="amount" type="number" min="0.01" step="0.01" [(ngModel)]="row.amount" /></td>
-                <td><input [(ngModel)]="row.memberName" /></td>
-                <td><input [(ngModel)]="row.note" /></td>
+                <td><input type="datetime-local" aria-label="Date and time" [(ngModel)]="row.date" /></td>
+                <td><select aria-label="Type" [(ngModel)]="row.type"><option>Expense</option><option>Income</option></select></td>
+                <td><input aria-label="Category" [(ngModel)]="row.category" list="import-categories" /></td>
+                <td><input class="amount" aria-label="Amount" type="number" min="0.01" step="0.01" [(ngModel)]="row.amount" /></td>
+                <td><input aria-label="Family member" [(ngModel)]="row.memberName" /></td>
+                <td><input aria-label="Note" [(ngModel)]="row.note" /></td>
               </tr>
             }
           </tbody></table></div>
@@ -66,7 +66,7 @@ const categoryKeywords: Record<string, string[]> = {
     </section>
   `,
   styles: [`
-    .importer{border-top:1px solid var(--border);margin-top:1.2rem;padding-top:1.2rem}.starter{margin-bottom:1rem;padding:.8rem 1rem;border:1px solid var(--border);border-left:3px solid var(--brand);border-radius:5px;background:var(--bg)}.starter strong{font-size:.9rem}.starter p{margin:.3rem 0 0;color:var(--muted);font-size:.8rem}.heading,.heading-actions,.actions,.loading{display:flex;align-items:center;justify-content:space-between;gap:.6rem}.heading-actions{flex-wrap:wrap;justify-content:flex-end}.heading h3,.review h3{font-size:.95rem;margin:0}.heading p,.review p{color:var(--muted);font-size:.8rem;margin:.25rem 0}.upload,.primary,.secondary{border-radius:5px;padding:.55rem .8rem;cursor:pointer;font:inherit;white-space:nowrap}.upload{background:var(--brand);color:var(--brand-text);font-size:.82rem;font-weight:600}.upload input{display:none}.loading{justify-content:flex-start;color:var(--muted);font-size:.85rem;padding:1rem 0}.spinner{width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:spin .8s linear infinite}.error{color:#b42318}.preview{display:block;max-width:260px;max-height:180px;object-fit:contain;margin:1rem 0;border:1px solid var(--border);border-radius:5px}.review{margin-top:1rem;padding:1rem;background:var(--bg);border:1px solid var(--border);border-radius:6px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.8rem}th,td{text-align:left;padding:.5rem;border-bottom:1px solid var(--border);white-space:nowrap}input,select{min-width:120px;padding:.4rem;border:1px solid var(--border);border-radius:4px;background:var(--surface);color:var(--text)}input.amount{min-width:90px;width:100px}.actions{justify-content:flex-end;margin-top:1rem}.primary{border:0;background:var(--brand);color:var(--brand-text)}.secondary{border:1px solid var(--border);background:var(--surface);color:var(--text)}button:disabled{opacity:.55;cursor:default}@media(max-width:760px){.heading{align-items:flex-start;flex-direction:column}.heading-actions{justify-content:flex-start}}@keyframes spin{to{transform:rotate(360deg)}}
+    .importer{border-top:1px solid var(--border);margin-top:1.2rem;padding-top:1.2rem}.starter{margin-bottom:1rem;padding:.8rem 1rem;border:1px solid var(--border);border-left:3px solid var(--brand);border-radius:5px;background:var(--bg)}.starter strong{font-size:.9rem}.starter p{margin:.3rem 0 0;color:var(--muted);font-size:.8rem}.heading,.heading-actions,.actions,.loading{display:flex;align-items:center;justify-content:space-between;gap:.6rem}.heading-actions{flex-wrap:wrap;justify-content:flex-end}.heading h3,.review h3{font-size:.95rem;margin:0}.heading p,.review p{color:var(--muted);font-size:.8rem;margin:.25rem 0}.upload,.primary,.secondary{border-radius:5px;padding:.55rem .8rem;cursor:pointer;font:inherit;white-space:nowrap}.upload{background:var(--brand);color:var(--brand-text);font-size:.82rem;font-weight:600}.upload input{display:none}.upload:focus-visible{outline:2px solid var(--brand);outline-offset:2px}.loading{justify-content:flex-start;color:var(--muted);font-size:.85rem;padding:1rem 0}.spinner{width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:spin .8s linear infinite}.error{color:var(--danger)}.preview{display:block;max-width:260px;max-height:180px;object-fit:contain;margin:1rem 0;border:1px solid var(--border);border-radius:5px}.review{margin-top:1rem;padding:1rem;background:var(--bg);border:1px solid var(--border);border-radius:6px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.8rem}th,td{text-align:left;padding:.5rem;border-bottom:1px solid var(--border);white-space:nowrap}input,select{min-width:120px;padding:.4rem;border:1px solid var(--border);border-radius:4px;background:var(--surface);color:var(--text)}input.amount{min-width:90px;width:100px}.actions{justify-content:flex-end;margin-top:1rem}.primary{border:0;background:var(--brand);color:var(--brand-text)}.secondary{border:1px solid var(--border);background:var(--surface);color:var(--text)}button:disabled{opacity:.55;cursor:default}@media(max-width:760px){.heading{align-items:flex-start;flex-direction:column}.heading-actions{justify-content:flex-start}}@keyframes spin{to{transform:rotate(360deg)}}
   `],
 })
 export class RecordImportComponent {
