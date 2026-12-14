@@ -20,65 +20,114 @@ import { LoadingStateComponent } from '../../shared/loading-state.component';
 
       @if (loading()) {
         <app-loading-state mode="cards" [count]="3" title="Loading households…" subtitle="Connecting to your family ledgers…" />
-      } @else if (households().length === 0) {
-        <p class="empty">No households yet — create your first one below.</p>
-      } @else {
-        <div class="grid">
-          @for (h of households(); track h.id) {
-            <button class="card household-card" type="button" (click)="open(h)">
-              <h3>{{ h.name }}</h3>
-              <p class="muted">{{ h.memberUserIds.length }} member{{ h.memberUserIds.length === 1 ? '' : 's' }}</p>
-            </button>
-          }
+      } @else if (loadError()) {
+        <div class="state error-state" role="alert">
+          <div>
+            <strong>Households could not be loaded.</strong>
+            <p>Check your connection and try again.</p>
+          </div>
+          <button class="btn-secondary" type="button" (click)="load()">Try again</button>
         </div>
+      } @else if (households().length === 0) {
+        <div class="state empty">
+          <span class="empty-icon" aria-hidden="true">🏠</span>
+          <div>
+            <strong>No households yet</strong>
+            <p>Create your first one below.</p>
+          </div>
+        </div>
+      } @else {
+        <ul class="grid" aria-label="Households">
+          @for (h of households(); track h.id) {
+            <li>
+              <button class="card household-card" type="button" (click)="open(h)">
+                <span class="card-copy">
+                  <span class="card-title">{{ h.name }}</span>
+                  <span class="muted">{{ h.memberUserIds.length }} member{{ h.memberUserIds.length === 1 ? '' : 's' }}</span>
+                </span>
+                <span class="chevron" aria-hidden="true">›</span>
+              </button>
+            </li>
+          }
+        </ul>
       }
 
-      <div class="create-card">
-        <label class="field"><span>New household name</span>
-          <input class="input" placeholder="e.g. Sharma Family" [(ngModel)]="newName" />
-        </label>
-        <button class="btn-primary" [class.btn-spin]="creating()" type="button" [disabled]="!newName.trim() || creating()" (click)="create()">
-          {{ creating() ? 'Creating…' : '+ Create household' }}
-        </button>
-      </div>
+      <form class="create-card" (ngSubmit)="create()" aria-labelledby="create-household-title">
+        <h2 id="create-household-title">Create a household</h2>
+        <label class="field" for="new-household-name"><span>New household name</span></label>
+        <div class="create-row">
+          <input id="new-household-name" name="newName" class="input" placeholder="e.g. Sharma Family" autocomplete="off" maxlength="80" [(ngModel)]="newName" />
+          <button class="btn-primary" [class.btn-spin]="creating()" type="submit" [disabled]="!newName.trim() || creating()">
+            {{ creating() ? 'Creating…' : '+ Create household' }}
+          </button>
+        </div>
+        @if (createError()) { <p class="form-error" role="alert">Household could not be created. Please try again.</p> }
+      </form>
     </div>
   `,
   styles: [`
     .dashboard { max-width: 720px; margin: 0 auto; }
     .head { margin-bottom: 1.5rem; }
-    .head h1 { margin: 0; font-size: 1.4rem; }
-    .subtitle { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.9rem; }
+    .head h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.01em; }
+    .subtitle { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.92rem; }
 
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-    .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      padding: 1.1rem; box-shadow: var(--shadow-sm); cursor: pointer; text-align: left;
-      font: inherit; color: inherit; transition: transform .15s, box-shadow .15s;
+    .grid {
+      list-style: none; margin: 0 0 1.5rem; padding: 0;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem;
     }
-    .card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(19, 35, 58, 0.16); }
-    .household-card h3 { margin: 0 0 0.3rem; }
+    .card {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      padding: 1.1rem; box-shadow: var(--shadow-sm); cursor: pointer; text-align: left;
+      font: inherit; color: inherit; transition: transform .15s, box-shadow .15s, border-color .15s;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: color-mix(in srgb, var(--brand) 45%, var(--border)); }
+    .card-copy { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+    .card-title { font-size: 1.05rem; font-weight: 700; overflow-wrap: anywhere; }
+    .chevron { color: var(--muted); font-size: 1.5rem; line-height: 1; transition: transform .15s, color .15s; }
+    .card:hover .chevron { color: var(--brand); transform: translateX(2px); }
     .muted { color: var(--muted); font-size: 0.85rem; margin: 0; }
 
+    .state {
+      display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; padding: 1.1rem 1.25rem;
+      background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius-lg);
+    }
+    .state strong { display: block; font-size: .95rem; }
+    .state p { margin: .2rem 0 0; color: var(--muted); font-size: .85rem; }
+    .empty-icon { font-size: 1.75rem; }
+    .error-state { justify-content: space-between; border-style: solid; border-left: 4px solid var(--danger); }
+
     .create-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      padding: 1.25rem; box-shadow: var(--shadow-sm); max-width: 380px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      padding: 1.25rem; box-shadow: var(--shadow-sm);
     }
-    .field { display: block; margin-bottom: 0.85rem; }
-    .field span { display: block; margin-bottom: 0.3rem; font-size: 0.85rem; color: var(--muted); }
+    .create-card h2 { margin: 0 0 .85rem; font-size: 1rem; }
+    .field { display: block; margin-bottom: 0.3rem; }
+    .field span { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+    .create-row { display: flex; gap: .6rem; flex-wrap: wrap; }
+    .create-row .input { flex: 1 1 220px; }
     .input {
-      display: block; width: 100%; padding: 0.5rem 0.75rem;
+      display: block; width: 100%; padding: 0.55rem 0.75rem; min-height: 2.5rem;
       border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      border-radius: 6px; font-size: 1rem; box-sizing: border-box;
+      border-radius: var(--radius-sm); font: inherit; font-size: 1rem; box-sizing: border-box;
     }
-    .btn-primary { background: var(--brand); color: var(--brand-text); border: none; padding: 0.55rem 1.1rem; border-radius: 6px; cursor: pointer; }
+    .btn-primary, .btn-secondary { font: inherit; font-weight: 600; min-height: 2.5rem; padding: 0.55rem 1.1rem; border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap; }
+    .btn-primary { background: var(--brand); color: var(--brand-text); border: none; }
+    .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
     .btn-primary:disabled { opacity: 0.6; cursor: default; }
-    .loading, .empty { color: var(--muted); margin-bottom: 1rem; }
+    .form-error { margin: .6rem 0 0; color: var(--danger); font-size: .85rem; }
+    @media (max-width: 600px) {
+      .create-row .btn-primary { width: 100%; }
+      .error-state { flex-direction: column; align-items: flex-start; }
+    }
   `]
 })
 export class DashboardComponent implements OnInit {
   households = signal<Household[]>([]);
   loading = signal(false);
+  loadError = signal(false);
   creating = signal(false);
+  createError = signal(false);
   newName = '';
 
   constructor(private householdsApi: HouseholdsService, private router: Router) {}
@@ -89,13 +138,14 @@ export class DashboardComponent implements OnInit {
 
   load() {
     this.loading.set(true);
+    this.loadError.set(false);
     this.householdsApi.getMine().subscribe({
       next: (data) => {
         this.households.set(data);
         this.loading.set(false);
         if (data.length === 1) this.open(data[0]);
       },
-      error: () => this.loading.set(false),
+      error: () => { this.loading.set(false); this.loadError.set(true); },
     });
   }
 
@@ -105,11 +155,12 @@ export class DashboardComponent implements OnInit {
 
   create() {
     const name = this.newName.trim();
-    if (!name) return;
+    if (!name || this.creating()) return;
     this.creating.set(true);
+    this.createError.set(false);
     this.householdsApi.create(name).subscribe({
       next: (created) => { this.creating.set(false); this.open(created); },
-      error: () => this.creating.set(false),
+      error: () => { this.creating.set(false); this.createError.set(true); },
     });
   }
 }
