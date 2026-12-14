@@ -131,3 +131,30 @@ body { line-height: 1.45; -webkit-font-smoothing: antialiased; }
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
+
+/* Shared form feedback, used by every screen so validation looks the same everywhere. */
+.req { color: var(--danger); font-weight: 700; }
+.form-hint { margin: .5rem 0 0; color: var(--muted); font-size: .8rem; }
+.field-error { margin: .4rem 0 0; color: var(--danger); font-size: .8rem; font-weight: 600; }
+:where(input, select, textarea)[aria-invalid='true'] {
+  border-color: var(--danger) !important;
+  box-shadow: 0 0 0 1px var(--danger);
+}
+
+/* Inline load failure with a retry action. */
+.load-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem 1rem;
+  margin: 0 0 1rem;
+  padding: .9rem 1rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--danger);
+  border-radius: var(--radius-md);
+}
+.load-error strong { display: block; font-size: .9rem; }
+.load-error p { margin: .2rem 0 0; color: var(--muted); font-size: .82rem; }

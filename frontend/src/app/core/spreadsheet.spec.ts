@@ -13,7 +13,7 @@ describe('spreadsheet helpers', () => {
       },
     ]);
 
-    const rows = await readSpreadsheet(new File([workbook], 'entries.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    const rows = await readSpreadsheet(new File([workbook as BlobPart], 'entries.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
 
     expect(rows).toEqual([
       { Date: '2026-08-09', Vendor: 'Milk vendor', Quantity: '2', Rate: '60', Amount: '120', Note: 'Morning' },
