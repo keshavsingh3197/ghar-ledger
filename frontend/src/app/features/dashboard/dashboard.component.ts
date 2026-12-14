@@ -130,6 +130,8 @@ export class DashboardComponent implements OnInit {
   createError = signal(false);
   newName = '';
 
+  private readonly stayOnList = !!(history.state as { stay?: boolean } | null)?.stay;
+
   constructor(private householdsApi: HouseholdsService, private router: Router) {}
 
   ngOnInit() {
@@ -143,7 +145,9 @@ export class DashboardComponent implements OnInit {
       next: (data) => {
         this.households.set(data);
         this.loading.set(false);
-        if (data.length === 1) this.open(data[0]);
+        // Jump straight into a lone household, except when the user deliberately came back here
+        // via an "All households" link: otherwise that link would bounce them right back.
+        if (data.length === 1 && !this.stayOnList) this.open(data[0]);
       },
       error: () => { this.loading.set(false); this.loadError.set(true); },
     });

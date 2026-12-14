@@ -46,14 +46,15 @@ const categoryKeywords: Record<string, string[]> = {
         <div class="review" role="region" aria-label="Review imported records">
           <h3>Confirm imported records</h3>
           <p>Edit incorrect values, uncheck unwanted rows, then confirm.</p>
-          <div class="scroll"><table><thead><tr><th scope="col">Use</th><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Category</th><th scope="col">Amount</th><th scope="col">Member</th><th scope="col">Note</th></tr></thead><tbody>
+          @if (needsAttention()) { <p class="attention" role="status">{{ needsAttention() }} selected row{{ needsAttention() === 1 ? ' needs' : 's need' }} a category, a valid date and an amount above zero before {{ needsAttention() === 1 ? 'it' : 'they' }} can be saved.</p> }
+          <div class="scroll"><table><thead><tr><th scope="col"><label class="select-all"><input type="checkbox" [checked]="allSelected()" [indeterminate]="someSelected()" (change)="toggleAll($any($event.target).checked)" aria-label="Include all records" /> Use</label></th><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Category</th><th scope="col">Amount</th><th scope="col">Member</th><th scope="col">Note</th></tr></thead><tbody>
             @for (row of pending(); track $index) {
-              <tr>
+              <tr [class.invalid]="row.selected && !isValid(row)" [class.skipped]="!row.selected">
                 <td><input type="checkbox" [(ngModel)]="row.selected" aria-label="Include record" /></td>
-                <td><input type="datetime-local" aria-label="Date and time" [(ngModel)]="row.date" /></td>
+                <td><input type="datetime-local" aria-label="Date and time" [attr.aria-invalid]="row.selected && !validDate(row)" [(ngModel)]="row.date" /></td>
                 <td><select aria-label="Type" [(ngModel)]="row.type"><option>Expense</option><option>Income</option></select></td>
-                <td><input aria-label="Category" [(ngModel)]="row.category" list="import-categories" /></td>
-                <td><input class="amount" aria-label="Amount" type="number" min="0.01" step="0.01" [(ngModel)]="row.amount" /></td>
+                <td><input aria-label="Category" [attr.aria-invalid]="row.selected && !row.category.trim()" [(ngModel)]="row.category" list="import-categories" /></td>
+                <td><input class="amount" aria-label="Amount" type="number" inputmode="decimal" min="0.01" step="0.01" [attr.aria-invalid]="row.selected && !(row.amount > 0)" [(ngModel)]="row.amount" /></td>
                 <td><input aria-label="Family member" [(ngModel)]="row.memberName" /></td>
                 <td><input aria-label="Note" [(ngModel)]="row.note" /></td>
               </tr>
@@ -66,7 +67,12 @@ const categoryKeywords: Record<string, string[]> = {
     </section>
   `,
   styles: [`
-    .importer{border-top:1px solid var(--border);margin-top:1.2rem;padding-top:1.2rem}.starter{margin-bottom:1rem;padding:.8rem 1rem;border:1px solid var(--border);border-left:3px solid var(--brand);border-radius:5px;background:var(--bg)}.starter strong{font-size:.9rem}.starter p{margin:.3rem 0 0;color:var(--muted);font-size:.8rem}.heading,.heading-actions,.actions,.loading{display:flex;align-items:center;justify-content:space-between;gap:.6rem}.heading-actions{flex-wrap:wrap;justify-content:flex-end}.heading h3,.review h3{font-size:.95rem;margin:0}.heading p,.review p{color:var(--muted);font-size:.8rem;margin:.25rem 0}.upload,.primary,.secondary{border-radius:5px;padding:.55rem .8rem;cursor:pointer;font:inherit;white-space:nowrap}.upload{background:var(--brand);color:var(--brand-text);font-size:.82rem;font-weight:600}.upload input{display:none}.upload:focus-visible{outline:2px solid var(--brand);outline-offset:2px}.loading{justify-content:flex-start;color:var(--muted);font-size:.85rem;padding:1rem 0}.spinner{width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:spin .8s linear infinite}.error{color:var(--danger)}.preview{display:block;max-width:260px;max-height:180px;object-fit:contain;margin:1rem 0;border:1px solid var(--border);border-radius:5px}.review{margin-top:1rem;padding:1rem;background:var(--bg);border:1px solid var(--border);border-radius:6px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.8rem}th,td{text-align:left;padding:.5rem;border-bottom:1px solid var(--border);white-space:nowrap}input,select{min-width:120px;padding:.4rem;border:1px solid var(--border);border-radius:4px;background:var(--surface);color:var(--text)}input.amount{min-width:90px;width:100px}.actions{justify-content:flex-end;margin-top:1rem}.primary{border:0;background:var(--brand);color:var(--brand-text)}.secondary{border:1px solid var(--border);background:var(--surface);color:var(--text)}button:disabled{opacity:.55;cursor:default}@media(max-width:760px){.heading{align-items:flex-start;flex-direction:column}.heading-actions{justify-content:flex-start}}@keyframes spin{to{transform:rotate(360deg)}}
+    .importer{border-top:1px solid var(--border);margin-top:1.2rem;padding-top:1.2rem}.starter{margin-bottom:1rem;padding:.8rem 1rem;border:1px solid var(--border);border-left:3px solid var(--brand);border-radius:5px;background:var(--bg)}.starter strong{font-size:.9rem}.starter p{margin:.3rem 0 0;color:var(--muted);font-size:.8rem}.heading,.heading-actions,.actions,.loading{display:flex;align-items:center;justify-content:space-between;gap:.6rem}.heading-actions{flex-wrap:wrap;justify-content:flex-end}.heading h3,.review h3{font-size:.95rem;margin:0}.heading p,.review p{color:var(--muted);font-size:.8rem;margin:.25rem 0}.upload,.primary,.secondary{border-radius:5px;padding:.55rem .8rem;cursor:pointer;font:inherit;white-space:nowrap}.upload{background:var(--brand);color:var(--brand-text);font-size:.82rem;font-weight:600}.upload input{display:none}.upload:focus-visible{outline:2px solid var(--brand);outline-offset:2px}.loading{justify-content:flex-start;color:var(--muted);font-size:.85rem;padding:1rem 0}.spinner{width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:spin .8s linear infinite}.error{color:var(--danger)}.preview{display:block;max-width:260px;max-height:180px;object-fit:contain;margin:1rem 0;border:1px solid var(--border);border-radius:5px}.review{margin-top:1rem;padding:1rem;background:var(--bg);border:1px solid var(--border);border-radius:6px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.8rem}th,td{text-align:left;padding:.5rem;border-bottom:1px solid var(--border);white-space:nowrap}input,select{min-width:120px;padding:.4rem;border:1px solid var(--border);border-radius:4px;background:var(--surface);color:var(--text)}input.amount{min-width:90px;width:100px}.actions{justify-content:flex-end;margin-top:1rem}.primary{border:0;background:var(--brand);color:var(--brand-text)}.secondary{border:1px solid var(--border);background:var(--surface);color:var(--text)}button:disabled{opacity:.55;cursor:default}@media(max-width:760px){.heading{align-items:flex-start;flex-direction:column}.heading-actions{justify-content:flex-start}.actions{flex-direction:column-reverse;align-items:stretch}}
+    .upload,.primary,.secondary{min-height:2.4rem;display:inline-flex;align-items:center;justify-content:center;font-weight:600;transition:filter .15s,background .15s}.upload:hover,.primary:hover:not(:disabled){filter:brightness(1.08)}.secondary:hover:not(:disabled){background:color-mix(in srgb,var(--brand) 8%,var(--surface))}
+    .starter,.review,.preview{border-radius:var(--radius-md)}.error{margin:.75rem 0 0;font-size:.85rem;font-weight:600}
+    .attention{margin:.5rem 0 0;padding:.5rem .7rem;border-left:3px solid var(--danger);background:color-mix(in srgb,var(--danger) 8%,var(--surface));color:var(--text)!important;font-size:.8rem}
+    tr.invalid td:first-child{box-shadow:inset 3px 0 0 var(--danger)}tr.skipped td:not(:first-child){opacity:.5}
+    .select-all{display:inline-flex;align-items:center;gap:.35rem;font-weight:600}input[type=checkbox]{min-width:0;width:1rem;height:1rem;accent-color:var(--brand)}@keyframes spin{to{transform:rotate(360deg)}}
   `],
 })
 export class RecordImportComponent {
@@ -83,7 +89,31 @@ export class RecordImportComponent {
   readonly categories = Object.keys(categoryKeywords).concat(['Housing', 'Education', 'Entertainment', 'Personal care', 'Gifts', 'Other income', 'Other expense']);
 
   validCount(): number {
-    return this.pending().filter((row) => row.selected && row.amount > 0 && row.category.trim() && !Number.isNaN(new Date(row.date).getTime())).length;
+    return this.pending().filter((row) => row.selected && this.isValid(row)).length;
+  }
+
+  needsAttention(): number {
+    return this.pending().filter((row) => row.selected && !this.isValid(row)).length;
+  }
+
+  validDate(row: PendingLedgerRecord): boolean {
+    return !!row.date && !Number.isNaN(new Date(row.date).getTime());
+  }
+
+  isValid(row: PendingLedgerRecord): boolean {
+    return row.amount > 0 && !!row.category.trim() && this.validDate(row);
+  }
+
+  allSelected(): boolean {
+    return this.pending().length > 0 && this.pending().every((row) => row.selected);
+  }
+
+  someSelected(): boolean {
+    return this.pending().some((row) => row.selected) && !this.allSelected();
+  }
+
+  toggleAll(selected: boolean): void {
+    this.pending.update((rows) => rows.map((row) => ({ ...row, selected })));
   }
 
   downloadCsvTemplate(): void {
@@ -98,12 +128,16 @@ export class RecordImportComponent {
 
   async downloadExcelTemplate(): Promise<void> {
     this.feedback.emit({ message: 'Preparing Excel import format…', kind: 'info' });
-    await downloadSpreadsheet([{
-      name: 'Records',
-      rows: this.templateRows(),
-      columnWidths: [20, 12, 20, 12, 18, 36],
-    }], 'ghar-ledger-import-template.xlsx');
-    this.feedback.emit({ message: 'Excel import format downloaded.', kind: 'success' });
+    try {
+      await downloadSpreadsheet([{
+        name: 'Records',
+        rows: this.templateRows(),
+        columnWidths: [20, 12, 20, 12, 18, 36],
+      }], 'ghar-ledger-import-template.xlsx');
+      this.feedback.emit({ message: 'Excel import format downloaded.', kind: 'success' });
+    } catch {
+      this.feedback.emit({ message: 'The Excel format could not be created. Try the CSV format instead.', kind: 'error' });
+    }
   }
 
   async readFile(event: Event): Promise<void> {
@@ -127,7 +161,7 @@ export class RecordImportComponent {
 
   confirm(): void {
     const records = this.pending()
-      .filter((row) => row.selected && row.amount > 0 && row.category.trim())
+      .filter((row) => row.selected && this.isValid(row))
       .map(({ selected: _selected, sourceFile: _sourceFile, ...row }) => ({ ...row, date: new Date(row.date).toISOString() }));
     if (!records.length) return;
     this.recordsConfirmed.emit(records);
