@@ -1,13 +1,13 @@
 <div class="app-shell">
-  <a class="skip-link" href="#main-content" (click)="skipToMain($event)">Skip to main content</a>
+  <a class="skip-link" href="#main-content" (click)="skipToMain($event)">{{ i18n.t('app.skipToMain') }}</a>
   <app-global-loader />
   <header class="app-header">
-    <a class="brand" routerLink="/">{{ icon(keys.iconHome, '🏠') }} Ghar Ledger</a>
+    <a class="brand" routerLink="/" [attr.aria-label]="i18n.t('app.homeLink')">{{ icon(keys.iconHome, '🏠') }} {{ i18n.t('app.name') }}</a>
     @if (auth.isAuthenticated()) {
-      <nav class="user-chip" aria-label="Account">
+      <nav class="user-chip" [attr.aria-label]="i18n.t('app.accountNav')">
         <span class="user-name" [title]="auth.user()?.displayName ?? ''">{{ auth.user()?.displayName }}</span>
-        <a class="chip-btn" routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page" title="Profile and settings" aria-label="Profile and settings"><span aria-hidden="true">⚙</span></a>
-        <button class="chip-btn" type="button" (click)="logout()" title="Sign out" aria-label="Sign out"><span aria-hidden="true">⏻</span></button>
+        <a class="chip-btn" routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page" [title]="i18n.t('app.settings')" [attr.aria-label]="i18n.t('app.settings')"><span aria-hidden="true">⚙</span></a>
+        <button class="chip-btn" type="button" (click)="logout()" [title]="i18n.t('app.signOut')" [attr.aria-label]="i18n.t('app.signOut')"><span aria-hidden="true">⏻</span></button>
       </nav>
     }
   </header>

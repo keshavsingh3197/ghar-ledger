@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { I18nService } from '../core/i18n/i18n.service';
 import { LoadingService } from '../core/services/loading.service';
 
 @Component({
@@ -6,7 +7,7 @@ import { LoadingService } from '../core/services/loading.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (loading.active()) {
-      <div class="gl-top-bar" role="progressbar" aria-label="Loading in progress">
+      <div class="gl-top-bar" role="progressbar" [attr.aria-label]="i18n.t('loader.progress')">
         <div class="gl-top-bar-fill"></div>
       </div>
     }
@@ -16,17 +17,17 @@ import { LoadingService } from '../core/services/loading.service';
         <span class="gl-cold-spinner" aria-hidden="true"></span>
         <div class="gl-cold-copy">
           <strong>
-            {{ loading.reason() === 'route' ? 'Loading ledger view…' : 'Waking up Ghar Ledger…' }}
+            {{ loading.reason() === 'route' ? i18n.t('loader.route') : i18n.t('loader.api') }}
           </strong>
           <span>
-            Connecting to the backend &amp; database ({{ loading.elapsedSec() }}s)
+            {{ i18n.t('loader.connecting', { seconds: i18n.number(loading.elapsedSec()) }) }}
           </span>
         </div>
         <button
           type="button"
           class="gl-cold-close"
-          title="Hide notice"
-          aria-label="Hide loading notice"
+          [title]="i18n.t('loader.hide')"
+          [attr.aria-label]="i18n.t('loader.hideAria')"
           (click)="loading.dismissSlow()"
         >&times;</button>
       </aside>
@@ -111,4 +112,5 @@ import { LoadingService } from '../core/services/loading.service';
 })
 export class GlobalLoaderComponent {
   readonly loading = inject(LoadingService);
+  readonly i18n = inject(I18nService);
 }

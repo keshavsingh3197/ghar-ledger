@@ -1,7 +1,10 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CreateHouseholdTransactionRequest, HouseholdTransactionType } from '../../core/models/household-transaction.models';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TranslationKey } from '../../core/i18n/translations';
 import { downloadSpreadsheet, readSpreadsheet } from '../../core/spreadsheet';
+import { canonicalCategory, cellValue, parseType } from '../../core/spreadsheet-columns';
 import { LoadingStateComponent } from '../../shared/loading-state.component';
 
 export interface PendingLedgerRecord extends CreateHouseholdTransactionRequest {
@@ -27,41 +30,41 @@ const categoryKeywords: Record<string, string[]> = {
     <section class="importer">
       @if (!loading && !hasRecords) {
         <div class="starter">
-          <strong>Start your family diary</strong>
-          <p>No records yet. Add one manually, upload a receipt screenshot, or download the format and fill multiple records.</p>
+          <strong>{{ i18n.t('import.starterTitle') }}</strong>
+          <p>{{ i18n.t('import.starterHint') }}</p>
         </div>
       }
       <div class="heading">
-        <div><h3>Import records</h3><p>Read a receipt screenshot or import CSV/Excel. Review every row before saving.</p></div>
-        <div class="heading-actions"><button class="secondary" type="button" (click)="downloadCsvTemplate()">Download CSV format</button><button class="secondary" type="button" (click)="downloadExcelTemplate()">Download Excel format</button><label class="upload" role="button" tabindex="0" (keydown.enter)="fileInput.click()" (keydown.space)="$event.preventDefault(); fileInput.click()">Choose file<input #fileInput type="file" accept="image/*,.csv,.xlsx,.xls" (change)="readFile($event)" /></label></div>
+        <div><h3>{{ i18n.t('import.title') }}</h3><p>{{ i18n.t('import.hint') }}</p></div>
+        <div class="heading-actions"><button class="secondary" type="button" (click)="downloadCsvTemplate()">{{ i18n.t('import.csvFormat') }}</button><button class="secondary" type="button" (click)="downloadExcelTemplate()">{{ i18n.t('import.excelFormat') }}</button><label class="upload" role="button" tabindex="0" (keydown.enter)="fileInput.click()" (keydown.space)="$event.preventDefault(); fileInput.click()">{{ i18n.t('import.chooseFile') }}<input #fileInput type="file" accept="image/*,.csv,.xlsx,.xls" (change)="readFile($event)" /></label></div>
       </div>
 
       @if (reading()) {
-        <app-loading-state mode="inline" [compact]="true" [title]="progress() || 'Reading uploaded record…'" />
+        <app-loading-state mode="inline" [compact]="true" [title]="progress() || i18n.t('import.reading')" />
       }
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-      @if (previewUrl()) { <img class="preview" [src]="previewUrl()" alt="Uploaded record preview" loading="lazy" decoding="async" /> }
+      @if (previewUrl()) { <img class="preview" [src]="previewUrl()" [alt]="i18n.t('import.previewAlt')" loading="lazy" decoding="async" /> }
 
       @if (pending().length) {
-        <div class="review" role="region" aria-label="Review imported records">
-          <h3>Confirm imported records</h3>
-          <p>Edit incorrect values, uncheck unwanted rows, then confirm.</p>
-          @if (needsAttention()) { <p class="attention" role="status">{{ needsAttention() }} selected row{{ needsAttention() === 1 ? ' needs' : 's need' }} a category, a valid date and an amount above zero before {{ needsAttention() === 1 ? 'it' : 'they' }} can be saved.</p> }
-          <div class="scroll"><table><thead><tr><th scope="col"><label class="select-all"><input type="checkbox" [checked]="allSelected()" [indeterminate]="someSelected()" (change)="toggleAll($any($event.target).checked)" aria-label="Include all records" /> Use</label></th><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Category</th><th scope="col">Amount</th><th scope="col">Member</th><th scope="col">Note</th></tr></thead><tbody>
+        <div class="review" role="region" [attr.aria-label]="i18n.t('import.reviewRegion')">
+          <h3>{{ i18n.t('import.confirmTitle') }}</h3>
+          <p>{{ i18n.t('import.confirmHint') }}</p>
+          @if (needsAttention()) { <p class="attention" role="status">{{ i18n.plural('import.attention', needsAttention()) }}</p> }
+          <div class="scroll"><table><thead><tr><th scope="col"><label class="select-all"><input type="checkbox" [checked]="allSelected()" [indeterminate]="someSelected()" (change)="toggleAll($any($event.target).checked)" [attr.aria-label]="i18n.t('import.includeAll')" /> {{ i18n.t('import.use') }}</label></th><th scope="col">{{ i18n.t('col.date') }}</th><th scope="col">{{ i18n.t('col.type') }}</th><th scope="col">{{ i18n.t('col.category') }}</th><th scope="col">{{ i18n.t('col.amount') }}</th><th scope="col">{{ i18n.t('col.member') }}</th><th scope="col">{{ i18n.t('col.note') }}</th></tr></thead><tbody>
             @for (row of pending(); track $index) {
               <tr [class.invalid]="row.selected && !isValid(row)" [class.skipped]="!row.selected">
-                <td><input type="checkbox" [(ngModel)]="row.selected" aria-label="Include record" /></td>
-                <td><input type="datetime-local" aria-label="Date and time" [attr.aria-invalid]="row.selected && !validDate(row)" [(ngModel)]="row.date" /></td>
-                <td><select aria-label="Type" [(ngModel)]="row.type"><option>Expense</option><option>Income</option></select></td>
-                <td><input aria-label="Category" [attr.aria-invalid]="row.selected && !row.category.trim()" [(ngModel)]="row.category" list="import-categories" /></td>
-                <td><input class="amount" aria-label="Amount" type="number" inputmode="decimal" min="0.01" step="0.01" [attr.aria-invalid]="row.selected && !(row.amount > 0)" [(ngModel)]="row.amount" /></td>
-                <td><input aria-label="Family member" [(ngModel)]="row.memberName" /></td>
-                <td><input aria-label="Note" [(ngModel)]="row.note" /></td>
+                <td><input type="checkbox" [(ngModel)]="row.selected" [attr.aria-label]="i18n.t('import.includeRecord')" /></td>
+                <td><input type="datetime-local" [attr.lang]="i18n.language()" [attr.aria-label]="i18n.t('field.dateTime')" [attr.aria-invalid]="row.selected && !validDate(row)" [(ngModel)]="row.date" /></td>
+                <td><select [attr.aria-label]="i18n.t('field.type')" [(ngModel)]="row.type"><option value="Expense">{{ i18n.t('type.Expense') }}</option><option value="Income">{{ i18n.t('type.Income') }}</option></select></td>
+                <td><input [attr.aria-label]="i18n.t('field.category')" [attr.aria-invalid]="row.selected && !row.category.trim()" [(ngModel)]="row.category" list="import-categories" /></td>
+                <td><input class="amount" [attr.aria-label]="i18n.t('field.amount')" type="number" inputmode="decimal" min="0.01" step="0.01" [attr.aria-invalid]="row.selected && !(row.amount > 0)" [(ngModel)]="row.amount" /></td>
+                <td><input [attr.aria-label]="i18n.t('field.member')" [(ngModel)]="row.memberName" /></td>
+                <td><input [attr.aria-label]="i18n.t('field.note')" [(ngModel)]="row.note" /></td>
               </tr>
             }
           </tbody></table></div>
-          <datalist id="import-categories">@for (category of categories; track category) { <option [value]="category"></option> }</datalist>
-          <div class="actions"><button class="secondary" type="button" (click)="clear()">Cancel</button><button class="primary" type="button" [disabled]="!validCount()" (click)="confirm()">Confirm {{ validCount() }} record{{ validCount() === 1 ? '' : 's' }}</button></div>
+          <datalist id="import-categories">@for (category of categories; track category) { <option [value]="i18n.label('category', category)"></option> }</datalist>
+          <div class="actions"><button class="secondary" type="button" (click)="clear()">{{ i18n.t('common.cancel') }}</button><button class="primary" type="button" [disabled]="!validCount()" (click)="confirm()">{{ i18n.plural('import.confirm', validCount()) }}</button></div>
         </div>
       }
     </section>
@@ -81,9 +84,11 @@ export class RecordImportComponent {
   @Output() recordsConfirmed = new EventEmitter<CreateHouseholdTransactionRequest[]>();
   @Output() feedback = new EventEmitter<{ message: string; kind: 'success' | 'error' | 'info' }>();
 
+  protected readonly i18n = inject(I18nService);
   readonly pending = signal<PendingLedgerRecord[]>([]);
   readonly reading = signal(false);
-  readonly progress = signal('Reading file...');
+  /** Already-translated progress text; empty shows the generic "reading" message. */
+  readonly progress = signal('');
   readonly error = signal('');
   readonly previewUrl = signal('');
   readonly categories = Object.keys(categoryKeywords).concat(['Housing', 'Education', 'Entertainment', 'Personal care', 'Gifts', 'Other income', 'Other expense']);
@@ -123,20 +128,20 @@ export class RecordImportComponent {
       .map((row) => row.map((value) => `"${value.replace(/"/g, '""')}"`).join(','))
       .join('\r\n');
     this.downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'ghar-ledger-import-template.csv');
-    this.feedback.emit({ message: 'CSV import format downloaded.', kind: 'success' });
+    this.feedback.emit({ message: this.i18n.t('toast.csvDownloaded'), kind: 'success' });
   }
 
   async downloadExcelTemplate(): Promise<void> {
-    this.feedback.emit({ message: 'Preparing Excel import format…', kind: 'info' });
+    this.feedback.emit({ message: this.i18n.t('toast.preparingExcel'), kind: 'info' });
     try {
       await downloadSpreadsheet([{
-        name: 'Records',
+        name: this.i18n.t('sheet.records'),
         rows: this.templateRows(),
         columnWidths: [20, 12, 20, 12, 18, 36],
       }], 'ghar-ledger-import-template.xlsx');
-      this.feedback.emit({ message: 'Excel import format downloaded.', kind: 'success' });
+      this.feedback.emit({ message: this.i18n.t('toast.excelDownloaded'), kind: 'success' });
     } catch {
-      this.feedback.emit({ message: 'The Excel format could not be created. Try the CSV format instead.', kind: 'error' });
+      this.feedback.emit({ message: this.i18n.t('toast.excelFailed'), kind: 'error' });
     }
   }
 
@@ -145,15 +150,16 @@ export class RecordImportComponent {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
-    this.feedback.emit({ message: `Reading ${file.name}…`, kind: 'info' });
+    this.feedback.emit({ message: this.i18n.t('toast.reading', { file: file.name }), kind: 'info' });
     this.clear();
+    this.progress.set('');
     this.reading.set(true);
     try {
       if (file.type.startsWith('image/')) await this.readImage(file);
       else await this.readWorkbook(file);
     } catch {
-      this.error.set('The file could not be read. Try a clearer image or a CSV/Excel file with Date, Type, Category, Amount, Member, and Note columns.');
-      this.feedback.emit({ message: 'The selected file could not be read.', kind: 'error' });
+      this.error.set(this.i18n.t('import.unreadable', { columns: this.columnList() }));
+      this.feedback.emit({ message: this.i18n.t('toast.selectedUnreadable'), kind: 'error' });
     } finally {
       this.reading.set(false);
     }
@@ -162,10 +168,11 @@ export class RecordImportComponent {
   confirm(): void {
     const records = this.pending()
       .filter((row) => row.selected && this.isValid(row))
-      .map(({ selected: _selected, sourceFile: _sourceFile, ...row }) => ({ ...row, date: new Date(row.date).toISOString() }));
+      // Categories are shown/edited as labels in the active language but stored as the English value.
+      .map(({ selected: _selected, sourceFile: _sourceFile, ...row }) => ({ ...row, category: canonicalCategory(row.category), date: new Date(row.date).toISOString() }));
     if (!records.length) return;
     this.recordsConfirmed.emit(records);
-    this.feedback.emit({ message: `${records.length} record${records.length === 1 ? '' : 's'} confirmed. Saving…`, kind: 'info' });
+    this.feedback.emit({ message: this.i18n.plural('toast.confirmed', records.length), kind: 'info' });
     this.clear();
   }
 
@@ -182,8 +189,8 @@ export class RecordImportComponent {
     const { createWorker } = await import('tesseract.js');
     const worker = await createWorker('eng', undefined, {
       logger: (status) => {
-        const percentage = status.progress ? ` ${Math.round(status.progress * 100)}%` : '';
-        this.progress.set(`${status.status.replace(/_/g, ' ')}${percentage}`);
+        // Tesseract's own status strings are English-only, so show a translated generic message instead.
+        this.progress.set(this.i18n.t('import.readingImage', { percent: this.i18n.number(Math.round((status.progress ?? 0) * 100)) }));
       },
     });
     try {
@@ -197,22 +204,23 @@ export class RecordImportComponent {
   }
 
   private async readWorkbook(file: File): Promise<void> {
-    this.progress.set('Reading spreadsheet...');
+    this.progress.set(this.i18n.t('import.readingSheet'));
     const rows = await readSpreadsheet(file);
     const pending = rows.map((row) => {
-      const date = new Date((row['Date'] || row['date']) as string | number | Date);
-      const amount = Number(row['Amount'] || row['amount']);
-      const rawType = String(row['Type'] || row['type']).toLowerCase();
-      const type: HouseholdTransactionType = rawType === 'income' ? 'Income' : 'Expense';
+      // Headers and the type value may be English or Hindi (the template follows the visitor's language).
+      const date = new Date(cellValue(row, 'col.date') as string | number | Date);
+      const amount = Number(cellValue(row, 'col.amount'));
+      const type: HouseholdTransactionType = parseType(cellValue(row, 'col.type'));
+      const category = canonicalCategory(String(cellValue(row, 'col.category') ?? '') || (type === 'Income' ? 'Other income' : 'Other expense'));
       return {
         selected: !Number.isNaN(date.getTime()) && amount > 0,
         sourceFile: file.name,
         date: this.localDateTime(Number.isNaN(date.getTime()) ? new Date() : date),
         type,
-        category: String(row['Category'] || row['category'] || (type === 'Income' ? 'Other income' : 'Other expense')),
+        category: this.i18n.label('category', category),
         amount: Number.isFinite(amount) ? amount : 0,
-        memberName: String(row['Member'] || row['member'] || '') || null,
-        note: String(row['Note'] || row['note'] || `Imported from ${file.name}`),
+        memberName: String(cellValue(row, 'col.member') ?? '') || null,
+        note: String(cellValue(row, 'col.note') ?? '') || this.i18n.t('import.noteImported', { file: file.name }),
       } satisfies PendingLedgerRecord;
     });
     if (!pending.length) throw new Error('No rows');
@@ -237,10 +245,10 @@ export class RecordImportComponent {
       sourceFile: fileName,
       date: this.localDateTime(date),
       type: 'Expense',
-      category,
+      category: this.i18n.label('category', category),
       amount,
       memberName: null,
-      note: `Read from ${fileName}. Please verify against the image.`,
+      note: this.i18n.t('import.noteOcr', { file: fileName }),
     };
   }
 
@@ -248,10 +256,16 @@ export class RecordImportComponent {
     return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
   }
 
+  private columnList(): string {
+    return (['col.date', 'col.type', 'col.category', 'col.amount', 'col.member', 'col.note'] as const).map((key) => this.i18n.t(key)).join(this.i18n.t('common.listSeparator'));
+  }
+
+  /** Sample rows with headers and values in the active language; imports accept either language. */
   private templateRows(): Record<string, string | number>[] {
+    const t = (key: TranslationKey) => this.i18n.t(key);
     return [
-      { Date: '2026-08-09 09:30', Type: 'Expense', Category: 'Groceries', Amount: 1250, Member: 'Household', Note: 'Weekly groceries' },
-      { Date: '2026-08-09 10:00', Type: 'Income', Category: 'Salary', Amount: 50000, Member: 'Keshav', Note: 'Monthly salary' },
+      { [t('col.date')]: '2026-08-09 09:30', [t('col.type')]: t('type.Expense'), [t('col.category')]: t('category.Groceries'), [t('col.amount')]: 1250, [t('col.member')]: t('cash.householdMember'), [t('col.note')]: t('sample.groceriesNote') },
+      { [t('col.date')]: '2026-08-09 10:00', [t('col.type')]: t('type.Income'), [t('col.category')]: t('category.Salary'), [t('col.amount')]: 50000, [t('col.member')]: t('sample.memberName'), [t('col.note')]: t('sample.salaryNote') },
     ];
   }
 

@@ -6,11 +6,30 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <meta name="description" content="Ghar Ledger: track household deliveries, vendor payments and family cashflow.">
   <script>
     try {
       var prefs = JSON.parse(localStorage.getItem('ghar-ledger.preferences') || '{}');
       if (prefs && prefs.theme) document.documentElement.dataset.theme = prefs.theme;
     } catch (_) {}
+    // Early language pick (mirrors core/i18n/language.ts) so <html lang>, the title and the boot
+    // screen are already in the right language before Angular starts: ks_lang cookie, legacy
+    // preference, browser/system languages, then English.
+    (function () {
+      function valid(v) { v = String(v || '').trim().toLowerCase(); return v === 'hi' || v === 'en' ? v : null; }
+      var lang = null;
+      var m = document.cookie.match(/(?:^|;\s*)ks_lang=([^;]*)/);
+      if (m) lang = valid(m[1]);
+      if (!lang) { try { lang = valid(JSON.parse(localStorage.getItem('ghar-ledger.preferences') || '{}').language); } catch (_) {} }
+      if (!lang) {
+        var tags = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language];
+        for (var i = 0; i < tags.length && !lang; i++) lang = valid(String(tags[i] || '').split(/[-_]/)[0]);
+      }
+      lang = lang || 'en';
+      document.documentElement.lang = lang;
+      window.__ghBootLang = lang;
+      if (lang === 'hi') document.title = 'घर लेजर | keshavsingh.in';
+    })();
   </script>
   <style>
     #boot-loader {
@@ -62,5 +81,15 @@
       <div class="boot-sub">Signing in &amp; connecting to your ledger…</div>
     </div>
   </app-root>
+  <script>
+    if (window.__ghBootLang === 'hi') {
+      var boot = document.getElementById('boot-loader');
+      if (boot) {
+        boot.setAttribute('aria-label', 'घर लेजर लोड हो रहा है');
+        boot.querySelector('.boot-title').textContent = 'घर लेजर';
+        boot.querySelector('.boot-sub').textContent = 'साइन इन करके आपके लेजर से जुड़ रहे हैं…';
+      }
+    }
+  </script>
 </body>
 </html>
