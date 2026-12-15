@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { HouseholdsService } from '../../core/services/households.service';
 import { Household } from '../../core/models/household.models';
 import { LoadingStateComponent } from '../../shared/loading-state.component';
@@ -13,37 +14,37 @@ import { LoadingStateComponent } from '../../shared/loading-state.component';
     <div class="dashboard">
       <header class="head">
         <div>
-          <h1>Your households</h1>
-          <p class="subtitle">Pick a household to log deliveries, or start a new one.</p>
+          <h1>{{ i18n.t('dashboard.title') }}</h1>
+          <p class="subtitle">{{ i18n.t('dashboard.subtitle') }}</p>
         </div>
       </header>
 
       @if (loading()) {
-        <app-loading-state mode="cards" [count]="3" title="Loading households…" subtitle="Connecting to your family ledgers…" />
+        <app-loading-state mode="cards" [count]="3" [title]="i18n.t('dashboard.loading')" [subtitle]="i18n.t('dashboard.loadingSub')" />
       } @else if (loadError()) {
         <div class="state error-state" role="alert">
           <div>
-            <strong>Households could not be loaded.</strong>
-            <p>Check your connection and try again.</p>
+            <strong>{{ i18n.t('dashboard.loadError') }}</strong>
+            <p>{{ i18n.t('common.connectionRetry') }}</p>
           </div>
-          <button class="btn-secondary" type="button" (click)="load()">Try again</button>
+          <button class="btn-secondary" type="button" (click)="load()">{{ i18n.t('common.tryAgain') }}</button>
         </div>
       } @else if (households().length === 0) {
         <div class="state empty">
           <span class="empty-icon" aria-hidden="true">🏠</span>
           <div>
-            <strong>No households yet</strong>
-            <p>Create your first one below.</p>
+            <strong>{{ i18n.t('dashboard.empty') }}</strong>
+            <p>{{ i18n.t('dashboard.emptyHint') }}</p>
           </div>
         </div>
       } @else {
-        <ul class="grid" aria-label="Households">
+        <ul class="grid" [attr.aria-label]="i18n.t('dashboard.listLabel')">
           @for (h of households(); track h.id) {
             <li>
               <button class="card household-card" type="button" (click)="open(h)">
                 <span class="card-copy">
                   <span class="card-title">{{ h.name }}</span>
-                  <span class="muted">{{ h.memberUserIds.length }} member{{ h.memberUserIds.length === 1 ? '' : 's' }}</span>
+                  <span class="muted">{{ i18n.plural('dashboard.members', h.memberUserIds.length) }}</span>
                 </span>
                 <span class="chevron" aria-hidden="true">›</span>
               </button>
@@ -53,15 +54,15 @@ import { LoadingStateComponent } from '../../shared/loading-state.component';
       }
 
       <form class="create-card" (ngSubmit)="create()" aria-labelledby="create-household-title">
-        <h2 id="create-household-title">Create a household</h2>
-        <label class="field" for="new-household-name"><span>New household name</span></label>
+        <h2 id="create-household-title">{{ i18n.t('dashboard.createTitle') }}</h2>
+        <label class="field" for="new-household-name"><span>{{ i18n.t('dashboard.nameLabel') }}</span></label>
         <div class="create-row">
-          <input id="new-household-name" name="newName" class="input" placeholder="e.g. Sharma Family" autocomplete="off" maxlength="80" [(ngModel)]="newName" />
+          <input id="new-household-name" name="newName" class="input" [placeholder]="i18n.t('dashboard.namePlaceholder')" autocomplete="off" maxlength="80" [(ngModel)]="newName" />
           <button class="btn-primary" [class.btn-spin]="creating()" type="submit" [disabled]="!newName.trim() || creating()">
-            {{ creating() ? 'Creating…' : '+ Create household' }}
+            {{ creating() ? i18n.t('dashboard.creating') : i18n.t('dashboard.create') }}
           </button>
         </div>
-        @if (createError()) { <p class="form-error" role="alert">Household could not be created. Please try again.</p> }
+        @if (createError()) { <p class="form-error" role="alert">{{ i18n.t('dashboard.createError') }}</p> }
       </form>
     </div>
   `,
@@ -123,6 +124,7 @@ import { LoadingStateComponent } from '../../shared/loading-state.component';
   `]
 })
 export class DashboardComponent implements OnInit {
+  protected readonly i18n = inject(I18nService);
   households = signal<Household[]>([]);
   loading = signal(false);
   loadError = signal(false);

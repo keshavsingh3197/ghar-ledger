@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { I18nService } from '../core/i18n/i18n.service';
 
 export type LoadingStateMode = 'cards' | 'list' | 'table' | 'inline';
 
@@ -9,14 +10,14 @@ export type LoadingStateMode = 'cards' | 'list' | 'table' | 'inline';
     @if (mode() === 'inline') {
       <div class="gl-inline" [class.compact]="compact()" role="status" aria-live="polite">
         <span class="gl-spinner" aria-hidden="true"></span>
-        <span>{{ title() }}</span>
+        <span>{{ title() || i18n.t('common.loading') }}</span>
       </div>
     } @else {
       <div class="gl-state" [class.compact]="compact()" role="status" aria-live="polite">
         <div class="gl-head">
           <span class="gl-spinner" aria-hidden="true"></span>
           <div class="gl-copy">
-            <strong>{{ title() }}</strong>
+            <strong>{{ title() || i18n.t('common.loading') }}</strong>
             @if (subtitle()) {
               <span>{{ subtitle() }}</span>
             }
@@ -150,7 +151,9 @@ export type LoadingStateMode = 'cards' | 'list' | 'table' | 'inline';
 export class LoadingStateComponent {
   readonly mode = input<LoadingStateMode>('list');
   readonly count = input<number>(3);
-  readonly title = input<string>('Loading…');
+  protected readonly i18n = inject(I18nService);
+  /** Already-translated title; empty falls back to the translated generic "Loading…". */
+  readonly title = input<string>('');
   readonly subtitle = input<string>('');
   readonly compact = input<boolean>(false);
 

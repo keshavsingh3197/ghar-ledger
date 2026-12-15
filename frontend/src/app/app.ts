@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
+import { I18nService } from './core/i18n/i18n.service';
 import { AuthService } from './core/services/auth.service';
 import { CONFIG_KEYS, RuntimeConfigService } from './core/services/runtime-config.service';
 import { GlobalLoaderComponent } from './shared/global-loader.component';
@@ -14,6 +15,8 @@ export class App {
   protected readonly auth = inject(AuthService);
   protected readonly config = inject(RuntimeConfigService);
   protected readonly keys = CONFIG_KEYS;
+  /** Injected at the root so the document title/description and <html lang> follow the language from the first render. */
+  protected readonly i18n = inject(I18nService);
 
   constructor() {
     this.config.load().subscribe();
